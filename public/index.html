@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Rafiq</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  background-color: #f0f2f5;
+  margin: 0;
+  padding: 0;
+}
+header {
+  background: white;
+  text-align: center;
+  padding: 16px;
+  border-bottom: 1px solid #e1e8ed;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+header h1 {
+  color: #1da1f2;
+  margin: 0;
+  font-size: 24px;
+}
+header p {
+  color: #888;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.upload-box {
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+input[type=text] {
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid #e1e8ed;
+  border-radius: 10px;
+  font-size: 14px;
+}
+input[type=file] {
+  width: 100%;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+  color: #555;
+  font-size: 14px;
+}
+button {
+  background: #1da1f2;
+  color: white;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+}
+button:hover { background: #1991da; }
+
+.post {
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.post-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #1da1f2;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.avatar.anon {
+  background: #888;
+}
+.post-meta { flex: 1; }
+.username {
+  font-weight: bold;
+  color: #14171a;
+  font-size: 15px;
+}
+.date {
+  color: #888;
+  font-size: 12px;
+}
+.caption {
+  color: #333;
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.post audio {
+  width: 100%;
+  margin-top: 8px;
+  height: 40px;
+}
+.actions {
+  display: flex;
+  gap: 24px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f2f5;
+  color: #888;
+  font-size: 13px;
+}
+.empty {
+  text-align: center;
+  color: #999;
+  padding: 40px 20px;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="appTitle"></h1>
+  <p id="appSubtitle"></p>
+</header>
+
+<div class="container">
+  <div class="upload-box">
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+      <input type="text" name="username" id="nameInput">
+      <input type="text" name="caption" id="captionInput">
+      <input type="file" name="audio" accept="audio/*" required>
+      <label><input type="checkbox" name="anonymous"> <span id="anonLabel"></span></label>
+      <button type="submit" id="submitBtn"></button>
+    </form>
+  </div>
+
+  <div id="feed"></div>
+</div>
+
+<script>
+const TEXT = {
+  title: String.fromCharCode(0x0631,0x0641,0x064a,0x0642) + " 🎙️",
+  subtitle: String.fromCharCode(0x0645,0x0646,0x0635,0x0629,0x0020,0x0645,0x0634,0x0627,0x0631,0x0643,0x0629,0x0020,0x0627,0x0644,0x0635,0x0648,0x062a,0x064a,0x0627,0x062a),
+  namePlaceholder: String.fromCharCode(0x0627,0x0633,0x0645,0x0643),
+  captionPlaceholder: String.fromCharCode(0x0627,0x0643,0x062a,0x0628,0x0020,0x0648,0x0635,0x0641,0x0020,0x0644,0x0644,0x0635,0x0648,0x062a),
+  anonLabel: String.fromCharCode(0x0646,0x0634,0x0631,0x0020,0x0643,0x0645,0x062c,0x0647,0x0648,0x0644),
+  submitBtn: String.fromCharCode(0x0646,0x0634,0x0631,0x0020,0x0627,0x0644,0x0635,0x0648,0x062a),
+  emptyFeed: String.fromCharCode(0x0644,0x0627,0x0020,0x062a,0x0648,0x062c,0x062f,0x0020,0x0645,0x0646,0x0634,0x0648,0x0631,0x0627,0x062a,0x0020,0x0628,0x0639,0x062f,0x002c,0x0020,0x0643,0x0646,0x0020,0x0623,0x0648,0x0644,0x0020,0x0645,0x0646,0x0020,0x064a,0x0646,0x0634,0x0631) + " 🎙️",
+  anonymousUser: String.fromCharCode(0x0645,0x062c,0x0647,0x0648,0x0644),
+  comment: "💬 " + String.fromCharCode(0x062a,0x0639,0x0644,0x064a,0x0642),
+  repost: "🔁 " + String.fromCharCode(0x0625,0x0639,0x0627,0x062f,0x0629,0x0020,0x0646,0x0634,0x0631),
+  like: "❤️ " + String.fromCharCode(0x0625,0x0639,0x062c,0x0627,0x0628)
+};
+
+document.getElementById('appTitle').textContent = TEXT.title;
+document.getElementById('appSubtitle').textContent = TEXT.subtitle;
+document.getElementById('nameInput').placeholder = TEXT.namePlaceholder;
+document.getElementById('captionInput').placeholder = TEXT.captionPlaceholder;
+document.getElementById('anonLabel').textContent = TEXT.anonLabel;
+document.getElementById('submitBtn').textContent = TEXT.submitBtn;
+
+fetch('/api/posts')
+  .then(res => res.json())
+  .then(posts => {
+    const feed = document.getElementById('feed');
+    if (posts.length === 0) {
+      const p = document.createElement('div');
+      p.className = 'empty';
+      p.textContent = TEXT.emptyFeed;
+      feed.appendChild(p);
+      return;
+    }
+    posts.forEach(post => {
+      const isAnon = post.username === TEXT.anonymousUser || !post.username;
+      const displayName = isAnon ? TEXT.anonymousUser : post.username;
+      const initial = isAnon ? '?' : displayName.charAt(0);
+      const dateStr = new Date(post.date).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+
+      const div = document.createElement('div');
+      div.className = 'post';
+
+      const header = document.createElement('div');
+      header.className = 'post-header';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar' + (isAnon ? ' anon' : '');
+      avatar.textContent = initial;
+
+      const meta = document.createElement('div');
+      meta.className = 'post-meta';
+      const uname = document.createElement('div');
+      uname.className = 'username';
+      uname.textContent = displayName;
+      const date = document.createElement('div');
+      date.className = 'date';
+      date.textContent = dateStr;
+      meta.appendChild(uname);
+      meta.appendChild(date);
+
+      header.appendChild(avatar);
+      header.appendChild(meta);
+
+      const caption = document.createElement('div');
+      caption.className = 'caption';
+      caption.textContent = post.caption || '';
+
+      const audio = document.createElement('audio');
+      audio.controls = true;
+      audio.src = '/uploads/' + post.filename;
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const c1 = document.createElement('span'); c1.textContent = TEXT.comment;
+      const c2 = document.createElement('span'); c2.textContent = TEXT.repost;
+      const c3 = document.createElement('span'); c3.textContent = TEXT.like;
+      actions.appendChild(c1);
+      actions.appendChild(c2);
+      actions.appendChild(c3);
+
+      div.appendChild(header);
+      div.appendChild(caption);
+      div.appendChild(audio);
+      div.appendChild(actions);
+
+      feed.appendChild(div);
+    });
+  });
+</script>
+
+</body>
+</html>
